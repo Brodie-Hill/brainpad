@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+
+<head>
+    <script>
+
+        const VsCode = acquireVsCodeApi();
+
+
+        function onMessageReceiveFromBackend(msg) {
+            switch (msg.command) {
+                case "load":
+                    document.getElementById("notes").value = msg.text || "";
+                    break;
+            }
+        }
+
+        function debounce(timer) {
+            if (timer)
+                clearTimeout(timer);
+
+            timer = setTimeout(() => {
+                saveContentToBackend();
+            }, 1000);
+        }
+
+        function saveContentToBackend() {
+            VsCode.postMessage({
+                command: "save",
+                text: notesArea.value
+            })
+            console.log("saving frontend");
+        }
+
+        document.addEventListener("DOMContentLoaded", (event) => {
+
+            let notesArea = document.getElementById("notes");
+            let debounceState;
+
+            notesArea.addEventListener("input", (event) => { debounce(debounceState); });
+
+            window.addEventListener("message", (event) => { onMessageReceiveFromBackend(event.data); });
+
+            VsCode.postMessage({ command: "webviewready" }); // let backend know its loaded and we can take 'load notes' messages
+        });
+
+
+
+    </script>
+
+    <style>
+        body,
+        html {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            /* Prevents double scrollbars */
+        }
+
+        #notes {
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--vscode-editor-background);
+            color: var(--vscode-editor-foreground);
+            font-family: var(--vscode-editor-font-family);
+            font-size: var(--vscode-font-size);
+            font-weight: var(--vscode-font-weight);
+            border: none;
+            padding: 20px;
+            box-sizing: border-box;
+            /* Ensures padding doesn't push width/height over 100% */
+            resize: none;
+            outline: none;
+            /* Removes the blue focus outline */
+            display: block;
+        }
+
+        #notes:focus {
+            outline: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <textarea id="notes"></textarea>
+</body>

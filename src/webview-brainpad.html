@@ -1,88 +1,111 @@
 <!DOCTYPE html>
+<html lang="en">
 
 <head>
-    <script>
-
-        const VsCode = acquireVsCodeApi();
-
-
-        function onMessageReceiveFromBackend(msg) {
-            switch (msg.command) {
-                case "load":
-                    document.getElementById("notes").value = msg.text || "";
-                    break;
-            }
-        }
-
-        function debounce(timer) {
-            if (timer)
-                clearTimeout(timer);
-
-            timer = setTimeout(() => {
-                saveContentToBackend();
-            }, 1000);
-        }
-
-        function saveContentToBackend() {
-            VsCode.postMessage({
-                command: "save",
-                text: notesArea.value
-            })
-            console.log("saving frontend");
-        }
-
-        document.addEventListener("DOMContentLoaded", (event) => {
-
-            let notesArea = document.getElementById("notes");
-            let debounceState;
-
-            notesArea.addEventListener("input", (event) => { debounce(debounceState); });
-
-            window.addEventListener("message", (event) => { onMessageReceiveFromBackend(event.data); });
-
-            VsCode.postMessage({ command: "webviewready" }); // let backend know its loaded and we can take 'load notes' messages
-        });
-
-
-
-    </script>
-
+    <meta charset="UTF-8">
     <style>
+        :root {
+            --padding-small: 5px;
+            --padding: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: var(--vscode-font-family);
+            font-size: var(--vscode-font-size);
+        }
+
         body,
         html {
-            width: 100%;
-            height: 100%;
             margin: 0;
             padding: 0;
-            overflow: hidden;
-            /* Prevents double scrollbars */
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background-color: transparent;
+        }
+
+        #toolbar {
+            color: var(--vscode-descriptionForeground);
+            opacity: 0.5;
+            font-size: 0.75rem;
+            padding: var(--padding-small) var(--padding);
         }
 
         #notes {
-            width: 100vw;
-            height: 100vh;
-            background-color: var(--vscode-editor-background);
+            flex-grow: 1;
+            width: 100%;
+            background: transparent;
             color: var(--vscode-editor-foreground);
             font-family: var(--vscode-editor-font-family);
-            font-size: var(--vscode-font-size);
-            font-weight: var(--vscode-font-weight);
+            font-size: var(--vscode-editor-font-size);
             border: none;
-            padding: 20px;
+            padding: var(--padding);
             box-sizing: border-box;
-            /* Ensures padding doesn't push width/height over 100% */
             resize: none;
             outline: none;
-            /* Removes the blue focus outline */
-            display: block;
         }
 
-        #notes:focus {
-            outline: none;
+        .divider {
+            width: 100%;
+            height: 1px;
+            background-color: var(--vscode-panel-border);
         }
     </style>
 </head>
 
 <body>
 
-    <textarea id="notes"></textarea>
+    <!-- <div id="toolbar">
+        <span>Brainpad </span><span id="save-indicator">Saved!</span>
+    </div> -->
+    <!-- <span class="divider"></span> -->
+    <textarea id="notes" placeholder="Start typing..."></textarea>
+
+    <script>
+        const vscode = acquireVsCodeApi();
+        const notesArea = document.getElementById("notes");
+        //const saveIndicator = document.getElementById("save-indicator");
+
+        let debounceTimer;
+
+        // func to send save message with new value of content
+        function saveContent() {
+            vscode.postMessage({
+                command: "save",
+                text: notesArea.value
+            });
+            //saveIndicator.textContent = "Saved!";
+            vscode.postMessage({
+                command: "settitle",
+                text: "Saved"
+            })
+        }
+
+        // save 1000ms after edits are made
+        notesArea.addEventListener("input", () => {
+            //saveIndicator.textContent = "Saving...";
+            vscode.postMessage({
+                command: "settitle",
+                text: "Saving..."
+            })
+            clearTimeout(debounceTimer);
+
+            debounceTimer = setTimeout(saveContent, 1000);
+        });
+
+        window.addEventListener("message", (event) => {
+            const message = event.data;
+            if (message.command === "load") {
+                notesArea.value = message.text || "";
+                saveIndicator.textContent = "Saved!";
+            }
+        });
+
+        // let backend know its loaded and we can take 'load notes' messages
+        vscode.postMessage({ command: "webviewready" });
+    </script>
 </body>
+
+</html>

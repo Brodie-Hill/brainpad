@@ -9,7 +9,7 @@ export default class WebviewProvider implements VsCode.WebviewViewProvider, VsCo
     private view?: VsCode.WebviewView;
 
     constructor(context: VsCode.ExtensionContext) {
-        this.context = context; console.log("Console Here");
+        this.context = context;
     }
 
     public resolveWebviewView(webviewView: VsCode.WebviewView, context: VsCode.WebviewViewResolveContext, token: VsCode.CancellationToken): Thenable<void> | void {
@@ -29,7 +29,7 @@ export default class WebviewProvider implements VsCode.WebviewViewProvider, VsCo
 
     }
     public dispose() {
-        console.log("Disposed");
+
     }
 
     private async getHtml(): Promise<string> {
@@ -42,7 +42,6 @@ export default class WebviewProvider implements VsCode.WebviewViewProvider, VsCo
     }
 
     private async loadNotes() {
-        console.log("Loading Notes...");
         const uri = this.context.storageUri;
         if (!uri) return;
 
@@ -58,13 +57,12 @@ export default class WebviewProvider implements VsCode.WebviewViewProvider, VsCo
     }
 
     private async saveNotes(content: string) {
-        console.log("Saving Notes...");
         const uri = this.context.storageUri;
         if (!uri) return;
         const result = await saveToUri(uri, content);
-        console.log("Saved Notes!");
         return result;
     }
+
     public async clear() {
         // clear backend state and then load it to front end
         await this.saveNotes("");
@@ -79,7 +77,9 @@ export default class WebviewProvider implements VsCode.WebviewViewProvider, VsCo
             case "save":
                 await this.saveNotes(msg.text ?? "");
                 break;
+            case "settitle":
+                if (this.view) this.view.title = msg.text;
+                break;
         }
-        console.log(msg);
     }
 }

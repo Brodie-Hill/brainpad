@@ -28,7 +28,8 @@
         {
           "id": "brainpad.view",
           "type": "webview",
-          "name": "Project Brainpad"
+          "name": "Notes",
+          "icon": "$(edit)"
         }
       ]
     },
